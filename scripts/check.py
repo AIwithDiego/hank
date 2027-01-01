@@ -7,9 +7,11 @@
 - every reference brief carries a Sources section and a Last reviewed date
 - relative links in any markdown file point at files that exist
 """
+import argparse
 import json
 import re
 import sys
+from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -32,6 +34,16 @@ def frontmatter(path):
             errors.append(f"{path.relative_to(ROOT)}: frontmatter has no {key}")
     return keys
 
+
+parser = argparse.ArgumentParser(description="Check the Hank plugin structure and reference briefs.")
+parser.add_argument(
+    "--max-age-days", type=int, default=180, metavar="N",
+    help="warn when a brief was last reviewed more than N days ago (default: 180)",
+)
+args = parser.parse_args()
+if args.max_age_days < 0:
+    parser.error("--max-age-days must be non-negative")
+today = date.today()
 
 plugin = json.loads((ROOT / ".claude-plugin" / "plugin.json").read_text())
 market = json.loads((ROOT / ".claude-plugin" / "marketplace.json").read_text())
@@ -62,8 +74,18 @@ for ref in sorted(REFS.glob("*.md")):
     text = ref.read_text(encoding="utf-8")
     if "## Sources" not in text:
         errors.append(f"references/{ref.name}: no Sources section")
-    if not re.search(r"Last reviewed:\*?\*?\s*\d{4}-\d{2}-\d{2}", text):
+    reviewed = re.search(r"Last reviewed:\*?\*?\s*(\d{4}-\d{2}-\d{2})", text)
+    if not reviewed:
         errors.append(f"references/{ref.name}: no Last reviewed date")
+        continue
+    try:
+        last_review = date.fromisoformat(reviewed.group(1))
+    except ValueError:
+        errors.append(f"references/{ref.name}: invalid Last reviewed date {reviewed.group(1)}")
+        continue
+    age = (today - last_review).days
+    if age > args.max_age_days:
+        print(f"warning: references/{ref.name} was last reviewed {age} days ago")
 
 if errors:
     print("\n".join(errors))

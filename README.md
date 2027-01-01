@@ -144,7 +144,7 @@ Built by Diego Bauer with Claude Code. I decided what Hank checks and how he beh
 2. Open your project and ask: *"Hank, review the chat endpoint for prompt injection"* or *"Does this site need a cookie banner?"*.
 3. For a review in its own context, ask Claude to delegate it to the `hank` subagent.
 4. To reproduce the sample: clone this repo, copy `examples/acme-helpdesk` into an empty folder, open Claude Code there and ask *"Hank, review this app before we launch it. Run both modes. Static review only."* Compare with [`docs/sample-review/answer-key.md`](docs/sample-review/answer-key.md).
-5. Changing the plugin: `python3 scripts/check.py` (standard library only), the same check CI runs.
+5. Changing the plugin: `python3 scripts/check.py` (standard library only), the same check CI runs. Briefs last reviewed more than 180 days ago trigger a warning and still pass. Use `python3 scripts/check.py --max-age-days 90` for a shorter review interval.
 
 ## Repo map
 
